@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SignFlow | Secure Document E-Signatures</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="css/style.css">
+  <!-- PDF.js library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+  <script>
+    // Set worker source path
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+  </script>
+</head>
+<body>
+  <!-- Background glow effects -->
+  <div class="glow-bg">
+    <div class="glow-sphere sphere-1"></div>
+    <div class="glow-sphere sphere-2"></div>
+  </div>
+
+  <div id="app-container">
+    <!-- Navigation Bar -->
+    <header class="app-header">
+      <div class="logo-area" onclick="app.navigateTo('dashboard')">
+        <div class="logo-icon">
+          <i data-lucide="pen-tool"></i>
+        </div>
+        <span class="logo-text">Sign<span>Flow</span></span>
+      </div>
+      <nav class="nav-links" id="main-nav">
+        <!-- Dynmically filled based on login state -->
+      </nav>
+      <div class="user-profile" id="user-profile-menu">
+        <!-- Filled by JS -->
+      </div>
+    </header>
+
+    <main class="app-main">
+      <!-- 1. LOGIN / AUTHENTICATION PAGE -->
+      <section id="view-login" class="app-view hidden">
+        <div class="auth-card">
+          <div class="auth-header">
+            <h2>Welcome to SignFlow</h2>
+            <p>Select or enter a simulation profile to access your documents</p>
+          </div>
+          <div class="auth-profiles">
+            <button class="profile-btn" onclick="app.loginAs('owner@example.com', 'Sarah Jenkins (Owner)')">
+              <div class="profile-avatar"><i data-lucide="user"></i></div>
+              <div class="profile-info">
+                <span class="p-name">Sarah Jenkins</span>
+                <span class="p-role">Document Owner</span>
+              </div>
+            </button>
+            <button class="profile-btn" onclick="app.loginAs('signer1@example.com', 'David Miller (Signer)')">
+              <div class="profile-avatar"><i data-lucide="user-check"></i></div>
+              <div class="profile-info">
+                <span class="p-name">David Miller</span>
+                <span class="p-role">Signer 1</span>
+              </div>
+            </button>
+            <button class="profile-btn" onclick="app.loginAs('signer2@example.com', 'Elena Rostova (Signer)')">
+              <div class="profile-avatar"><i data-lucide="user-check"></i></div>
+              <div class="profile-info">
+                <span class="p-name">Elena Rostova</span>
+                <span class="p-role">Signer 2</span>
+              </div>
+            </button>
+          </div>
+          <div class="auth-divider">
+            <span>or use custom email</span>
+          </div>
+          <form id="custom-login-form" class="custom-auth-form" onsubmit="app.handleCustomLogin(event)">
+            <div class="form-group">
+              <label for="login-name">Full Name</label>
+              <input type="text" id="login-name" required placeholder="e.g. Jane Doe">
+            </div>
+            <div class="form-group">
+              <label for="login-email">Email Address</label>
+              <input type="email" id="login-email" required placeholder="e.g. jane@company.com">
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Enter Sandbox</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- 2. DASHBOARD VIEW -->
+      <section id="view-dashboard" class="app-view hidden">
+        <div class="dashboard-grid">
+          <!-- Stats Summary Banner -->
+          <div class="stats-row">
+            <div class="stat-card">
+              <div class="stat-icon icon-pending"><i data-lucide="clock"></i></div>
+              <div class="stat-data">
+                <span class="stat-num" id="stat-pending">0</span>
+                <span class="stat-label">Pending Signatures</span>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon icon-completed"><i data-lucide="check-circle-2"></i></div>
+              <div class="stat-data">
+                <span class="stat-num" id="stat-signed">0</span>
+                <span class="stat-label">Fully Completed</span>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon icon-draft"><i data-lucide="file-edit"></i></div>
+              <div class="stat-data">
+                <span class="stat-num" id="stat-draft">0</span>
+                <span class="stat-label">Drafts</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Document List Header -->
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Documents Vault</h2>
+              <p class="section-subtitle">Manage, share, and track e-signatures for your files</p>
+            </div>
+            <button class="btn btn-primary" onclick="app.showUploadModal()">
+              <i data-lucide="plus"></i> Upload Document
+            </button>
+          </div>
+
+          <!-- Document Table -->
+          <div class="glass-table-container">
+            <table class="glass-table">
+              <thead>
+                <tr>
+                  <th>Document Name</th>
+                  <th>Status</th>
+                  <th>Owner</th>
+                  <th>Signers Progress</th>
+                  <th>Created Date</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="documents-list-body">
+                <!-- Filled dynamically by API -->
+              </tbody>
+            </table>
+            <div id="no-docs-message" class="empty-state hidden">
+              <i data-lucide="folder-open" class="empty-icon"></i>
+              <h3>No Documents Found</h3>
+              <p>Upload a PDF file to begin the signing workflow.</p>
+              <button class="btn btn-outline" onclick="app.showUploadModal()">Upload File</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. DOCUMENT CONFIGURATION / SETUP PAGE -->
+      <section id="view-setup" class="app-view hidden">
+        <div class="setup-grid">
+          <!-- Setup Panel Left: Document Canvas Viewer -->
+          <div class="viewer-container card">
+            <div class="viewer-header">
+              <h3 id="setup-doc-title">Document Preview</h3>
+              <div class="viewer-controls">
+                <button class="btn-icon" onclick="viewer.prevPage()"><i data-lucide="chevron-left"></i></button>
+                <span id="page-num-display">Page 1 of 1</span>
+                <button class="btn-icon" onclick="viewer.nextPage()"><i data-lucide="chevron-right"></i></button>
+              </div>
+            </div>
+            <div class="pdf-scroll-outer">
+              <div class="pdf-canvas-wrapper" id="pdf-wrapper">
+                <canvas id="pdf-render-canvas"></canvas>
+                <!-- Placed signature elements overlay here -->
+                <div class="fields-overlay-container" id="fields-overlay"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Setup Panel Right: Signer Setup Controls -->
+          <div class="setup-sidebar card">
+            <h3>Configure E-Signatures</h3>
+            <p class="setup-desc">Add signers and place signature boxes on the document.</p>
+            
+            <div class="signer-form-section">
+              <div class="section-sub-title">Signers (Recipients)</div>
+              <div id="signers-list-container">
+                <!-- Dynamic signer input blocks -->
+              </div>
+              <button class="btn btn-outline btn-block btn-sm" onclick="app.addSignerRow()">
+                <i data-lucide="user-plus"></i> Add Another Signer
+              </button>
+            </div>
+
+            <div class="signature-placement-instructions">
+              <div class="section-sub-title">Placement Guide</div>
+              <p>Click anywhere on the PDF viewer to place a signature field for the selected signer.</p>
+              <div class="signer-selector-box">
+                <label for="current-signer-select">Assign Field To:</label>
+                <select id="current-signer-select" class="form-select">
+                  <!-- Filled dynamically -->
+                </select>
+              </div>
+            </div>
+
+            <div class="sidebar-actions">
+              <button class="btn btn-primary btn-block" onclick="app.saveDocumentSetup()">
+                <i data-lucide="send"></i> Send Document For Signature
+              </button>
+              <button class="btn btn-outline btn-block" onclick="app.navigateTo('dashboard')">
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. SIGNING PAGE (Public / Invite Mode) -->
+      <section id="view-signing" class="app-view hidden">
+        <div class="signing-banner">
+          <div class="signing-banner-content">
+            <span class="badge badge-primary">Signing Session</span>
+            <h2 id="signing-header-title">Please review and sign this document</h2>
+            <p>You have been requested to review and place your digital signature on this PDF.</p>
+          </div>
+        </div>
+
+        <div class="setup-grid">
+          <!-- Canvas Viewer -->
+          <div class="viewer-container card">
+            <div class="viewer-header">
+              <h3 id="signing-doc-title">Document</h3>
+              <div class="viewer-controls">
+                <button class="btn-icon" onclick="viewer.prevPage()"><i data-lucide="chevron-left"></i></button>
+                <span id="signing-page-num-display">Page 1 of 1</span>
+                <button class="btn-icon" onclick="viewer.nextPage()"><i data-lucide="chevron-right"></i></button>
+              </div>
+            </div>
+            <div class="pdf-scroll-outer">
+              <div class="pdf-canvas-wrapper" id="signing-pdf-wrapper">
+                <canvas id="signing-pdf-canvas"></canvas>
+                <div class="fields-overlay-container" id="signing-fields-overlay"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Controls sidebar -->
+          <div class="setup-sidebar card">
+            <h3>Signing Information</h3>
+            <div class="signer-identity-card">
+              <label>Signer Name</label>
+              <div class="id-val" id="signing-signer-name">-</div>
+              <label>Signer Email</label>
+              <div class="id-val" id="signing-signer-email">-</div>
+            </div>
+
+            <div class="signing-status-box">
+              <div class="section-sub-title">Your Action Required</div>
+              <p id="signing-status-prompt">Click the signature box on the document to apply your signature.</p>
+            </div>
+
+            <div class="sidebar-actions">
+              <button class="btn btn-primary btn-block" id="btn-submit-signatures" disabled onclick="app.submitSignedDocument()">
+                <i data-lucide="check-square"></i> Finalize & Sign
+              </button>
+              <button class="btn btn-outline btn-block" onclick="app.navigateTo('dashboard')">
+                Exit Session
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- UPLOAD MODAL -->
+  <div class="modal-backdrop hidden" id="upload-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Upload New PDF Document</h3>
+        <button class="btn-close" onclick="app.hideUploadModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="upload-dropzone" id="upload-dropzone" onclick="document.getElementById('file-input').click()">
+          <i data-lucide="upload-cloud" class="dropzone-icon"></i>
+          <p>Drag and drop your PDF file here, or <span>browse files</span></p>
+          <span class="file-limits">Only PDF documents up to 25MB supported</span>
+          <input type="file" id="file-input" accept="application/pdf" class="hidden" onchange="app.handleFileSelect(event)">
+        </div>
+        <div id="selected-file-info" class="selected-file-info hidden">
+          <i data-lucide="file-text"></i>
+          <span id="selected-file-name">filename.pdf</span>
+          <button class="btn-remove-file" onclick="app.clearSelectedFile()">&times;</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="app.hideUploadModal()">Cancel</button>
+        <button class="btn btn-primary" id="btn-upload-submit" disabled onclick="app.uploadDocument()">Upload & Proceed</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIGNATURE DRAW / TYPE MODAL -->
+  <div class="modal-backdrop hidden" id="signature-pad-modal">
+    <div class="modal-card signature-modal">
+      <div class="modal-header">
+        <h3>Create Your Signature</h3>
+        <button class="btn-close" onclick="app.hideSignaturePadModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="signature-tabs">
+          <button class="tab-btn active" onclick="sigPad.setTab('draw')">Draw</button>
+          <button class="tab-btn" onclick="sigPad.setTab('type')">Type Name</button>
+        </div>
+
+        <div class="tab-content" id="tab-draw">
+          <div class="canvas-canvas-container">
+            <canvas id="signature-canvas" width="500" height="200"></canvas>
+            <button class="clear-canvas-btn" onclick="sigPad.clearCanvas()">Clear</button>
+          </div>
+        </div>
+
+        <div class="tab-content hidden" id="tab-type">
+          <div class="form-group">
+            <label for="typed-sig-input">Type your signature text</label>
+            <input type="text" id="typed-sig-input" placeholder="Type your name..." oninput="sigPad.updateTypedSignature()">
+          </div>
+          <div class="typed-sig-preview-row">
+            <div class="typed-preview style-1" id="typed-preview-1">Signature Preview</div>
+            <div class="typed-preview style-2" id="typed-preview-2">Signature Preview</div>
+            <div class="typed-preview style-3" id="typed-preview-3">Signature Preview</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="app.hideSignaturePadModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="app.applySignature()">Adopt & Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUDIT TRAIL MODAL -->
+  <div class="modal-backdrop hidden" id="audit-modal">
+    <div class="modal-card audit-modal-card">
+      <div class="modal-header">
+        <h3>Verification Audit Log</h3>
+        <button class="btn-close" onclick="app.hideAuditModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="doc-meta-summary">
+          <div><strong>Doc ID:</strong> <span id="audit-doc-id"></span></div>
+          <div><strong>Completed Hash:</strong> <span id="audit-doc-hash">SHA-256 Verified Certificate Included</span></div>
+        </div>
+        <div class="timeline" id="audit-timeline">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" onclick="app.hideAuditModal()">Close Audit Log</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT LOGIC -->
+  <script src="js/api.js"></script>
+  <script src="js/signature-pad.js"></script>
+  <script src="js/viewer.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
